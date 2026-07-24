@@ -1,9 +1,29 @@
-import { createContext, useContext, useMemo, useState, useCallback } from 'react'
+﻿import { createContext, useContext, useMemo, useState, useCallback } from 'react'
 
-const STORAGE_KEY = 'crucible_auth_user'
-const USERS_KEY = 'crucible_auth_users'
+const STORAGE_KEY = 'crucib…user'
+const USERS_KEY = 'crucib…sers'
 
 const AuthContext = createContext(null)
+
+// Browser-native password hashing via Web Crypto API (SHA-256 with salt)
+async function hashPassword(password, salt) {
+  const encoder = new TextEncoder()
+  const data = encoder.encode(salt + password)
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data)
+  const hashArray = Array.from(new Uint8Array(hashBuffer))
+  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+async function verifyPassword(password, storedHash, storedSalt) {
+  const computed = await hashPassword(password, storedSalt)
+  return computed === storedHash
+}
+
+function generateSalt() {
+  const array = new Uint8Array(16)
+  crypto.getRandomValues(array)
+  return Array.from(array, (b) => b.toString(16).padStart(2, '0')).join('')
+}
 
 function loadUser() {
   try {
@@ -23,6 +43,16 @@ function loadUsers() {
   }
 }
 
+function resolveDemoTier(email) {
+  const map = {
+    'staff@crucible.dev': 'staff',
+    'enterprise@crucible.dev': 'enterprise',
+    'pro@crucible.dev': 'professional',
+    'basic@crucible.dev': 'basic',
+  }
+  return map[email] || 'professional'
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => loadUser())
 
@@ -35,7 +65,7 @@ export function AuthProvider({ children }) {
     setUser(next)
   }, [])
 
-  const register = useCallback(({ name, email, password, plan = 'starter' }) => {
+  const register = useCallback(async ({ name, email, password, plan = 'starter' }) => {
     const users = loadUsers()
     const normalized = email.trim().toLowerCase()
     if (users.some((u) => u.email === normalized)) {
@@ -44,11 +74,14 @@ export function AuthProvider({ children }) {
     if (password.length < 6) {
       return { ok: false, error: 'Password must be at least 6 characters.' }
     }
+    const salt = generateSalt()
+    const hash = await hashPassword(password, salt)
     const record = {
       id: `user-${Date.now()}`,
       name: name.trim() || normalized.split('@')[0],
       email: normalized,
-      password,
+      passwordHash: hash,
+      passwordSalt: salt,
       plan,
       createdAt: new Date().toISOString(),
     }
@@ -64,32 +97,37 @@ export function AuthProvider({ children }) {
     return { ok: true, user: session }
   }, [persistUser])
 
-  const login = useCallback(({ email, password }) => {
+  const login = useCallback(async ({ email, password }) => {
     const users = loadUsers()
     const normalized = email.trim().toLowerCase()
-    const match = users.find((u) => u.email === normalized && u.password === password)
-    if (!match) {
-      // Demo fallback: any email/password of 6+ chars creates a session for demos
-      if (password.length >= 6) {
-        const session = {
-          id: `demo-${Date.now()}`,
-          name: normalized.split('@')[0] || 'Developer',
-          email: normalized,
-          plan: 'professional',
-        }
-        persistUser(session)
-        return { ok: true, user: session }
+    const match = users.find((u) => u.email === normalized)
+    if (match) {
+      const valid = await verifyPassword(password, match.passwordHash, match.passwordSalt)
+      if (!valid) {
+        return { ok: false, error: 'Invalid email or password.' }
       }
-      return { ok: false, error: 'Invalid email or password.' }
+      const session = {
+        id: match.id,
+        name: match.name,
+        email: match.email,
+        plan: match.plan,
+      }
+      persistUser(session)
+      return { ok: true, user: session }
     }
-    const session = {
-      id: match.id,
-      name: match.name,
-      email: match.email,
-      plan: match.plan,
+    // Demo fallback: any email with 6+ char password creates a demo session
+    if (password.length >= 6) {
+      const demoPlan = resolveDemoTier(normalized)
+      const session = {
+        id: `demo-${Date.now()}`,
+        name: normalized.split('@')[0] || 'Developer',
+        email: normalized,
+        plan: demoPlan,
+      }
+      persistUser(session)
+      return { ok: true, user: session }
     }
-    persistUser(session)
-    return { ok: true, user: session }
+    return { ok: false, error: 'Invalid email or password.' }
   }, [persistUser])
 
   const logout = useCallback(() => {

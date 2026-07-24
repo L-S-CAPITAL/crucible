@@ -1,21 +1,20 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import './Navbar.css'
 
-const NAV_LINKS = [
-  { to: '/dashboard', label: 'Portfolio' },
-  { to: '/forecaster', label: 'Forecaster' },
-  { to: '/inventory', label: 'Inventory' },
-  { to: '/docs/lme-forward-curve', label: 'Docs' },
-  { to: '/pricing', label: 'Pricing' },
-]
+function tierLevel(p) {
+  const t = { basic: 0, starter: 0, professional: 1, enterprise: 2, staff: 99 }
+  return t[p] ?? 0
+}
 
 export default function Navbar({ variant = 'light' }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const isDark = variant === 'dark'
   const { isAuthenticated, user, logout } = useAuth()
+  const tier = user?.plan || 'basic'
+  const lv = tierLevel(tier)
   const navigate = useNavigate()
 
   const close = () => setMenuOpen(false)
@@ -26,6 +25,18 @@ export default function Navbar({ variant = 'light' }) {
     navigate('/')
   }
 
+  const navLinks = [
+    { to: '/dashboard', label: 'Portfolio' },
+  ]
+  if (lv >= 1) {
+    navLinks.push(
+      { to: '/forecaster', label: 'Forecaster' },
+      { to: '/inventory', label: 'Inventory' },
+      { to: '/docs/lme-forward-curve', label: 'Docs' },
+    )
+  }
+  navLinks.push({ to: '/pricing', label: 'Pricing' })
+
   return (
     <header className={`navbar ${isDark ? 'navbar--dark' : ''}`}>
       <div className="navbar-inner navbar-inner--wide">
@@ -34,7 +45,7 @@ export default function Navbar({ variant = 'light' }) {
         </Link>
 
         <nav className={`navbar-links ${menuOpen ? 'open' : ''}`}>
-          {NAV_LINKS.map((link) => (
+          {navLinks.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
@@ -47,6 +58,9 @@ export default function Navbar({ variant = 'light' }) {
           {isAuthenticated ? (
             <>
               <span className="navbar-user mobile-only">{user?.name}</span>
+              {tier === 'staff' && (
+                <span className="navbar-tier-badge staff mobile-only">STAFF</span>
+              )}
               <button type="button" className="navbar-link as-button mobile-only" onClick={handleLogout}>
                 Sign out
               </button>
@@ -67,6 +81,9 @@ export default function Navbar({ variant = 'light' }) {
           {isAuthenticated ? (
             <>
               <span className="navbar-user desktop-only">{user?.name}</span>
+              {tier === 'staff' && (
+                <span className="navbar-tier-badge staff desktop-only">STAFF</span>
+              )}
               <button type="button" className="navbar-cta desktop-only as-button" onClick={handleLogout}>
                 Sign out
               </button>
@@ -77,7 +94,7 @@ export default function Navbar({ variant = 'light' }) {
                 Log in
               </Link>
               <Link to="/register" className="navbar-cta">
-                <span className="cta-arrow">↖</span> Register
+                <span className="cta-arrow">→</span> Register
               </Link>
             </>
           )}
