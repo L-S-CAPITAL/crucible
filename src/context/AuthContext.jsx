@@ -1,9 +1,21 @@
-﻿import { createContext, useContext, useMemo, useState, useCallback } from 'react'
+import { createContext, useContext, useMemo, useState, useCallback, useEffect } from 'react'
 
-const STORAGE_KEY = 'crucib…user'
-const USERS_KEY = 'crucib…sers'
+const STORAGE_KEY = 'crucible_auth_user'
+const USERS_KEY = 'crucible_auth_users'
+
+// Corrupted / legacy keys seen on older builds (ellipsis truncation)
+const LEGACY_USER_KEYS = ['crucib…user', 'crucib\u2026user']
+const LEGACY_USERS_KEYS = ['crucib…sers', 'crucib\u2026sers']
 
 const AuthContext = createContext(null)
+
+/** Canonical tier IDs: basic | pro | enterprise | staff */
+export function normalizePlan(plan) {
+  if (!plan) return 'basic'
+  if (plan === 'starter') return 'basic'
+  if (plan === 'professional') return 'pro'
+  return plan
+}
 
 // Browser-native password hashing via Web Crypto API (SHA-256 with salt)
 async function hashPassword(password, salt) {
@@ -25,47 +37,75 @@ function generateSalt() {
   return Array.from(array, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-function loadUser() {
+function readJsonKey(primary, legacyKeys = []) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? JSON.parse(raw) : null
+    const primaryRaw = localStorage.getItem(primary)
+    if (primaryRaw) return JSON.parse(primaryRaw)
+    for (const key of legacyKeys) {
+      const raw = localStorage.getItem(key)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        localStorage.setItem(primary, raw)
+        localStorage.removeItem(key)
+        return parsed
+      }
+    }
   } catch {
-    return null
+    /* ignore */
   }
+  return null
+}
+
+function loadUser() {
+  const user = readJsonKey(STORAGE_KEY, LEGACY_USER_KEYS)
+  if (!user) return null
+  return { ...user, plan: normalizePlan(user.plan) }
 }
 
 function loadUsers() {
-  try {
-    const raw = localStorage.getItem(USERS_KEY)
-    return raw ? JSON.parse(raw) : []
-  } catch {
-    return []
-  }
+  const users = readJsonKey(USERS_KEY, LEGACY_USERS_KEYS)
+  if (!Array.isArray(users)) return []
+  return users.map((u) => ({ ...u, plan: normalizePlan(u.plan) }))
 }
 
 function resolveDemoTier(email) {
   const map = {
     'staff@crucible.dev': 'staff',
     'enterprise@crucible.dev': 'enterprise',
-    'pro@crucible.dev': 'professional',
+    'pro@crucible.dev': 'pro',
     'basic@crucible.dev': 'basic',
   }
-  return map[email] || 'professional'
+  return map[email] || 'pro'
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => loadUser())
 
-  const persistUser = useCallback((next) => {
-    if (next) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-    } else {
-      localStorage.removeItem(STORAGE_KEY)
+  // One-shot migration of legacy keys + plan aliases on mount
+  useEffect(() => {
+    const migrated = loadUser()
+    const users = loadUsers()
+    if (users.length) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users))
     }
-    setUser(next)
+    if (migrated) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated))
+      setUser(migrated)
+    }
   }, [])
 
-  const register = useCallback(async ({ name, email, password, plan = 'starter' }) => {
+  const persistUser = useCallback((next) => {
+    if (next) {
+      const normalized = { ...next, plan: normalizePlan(next.plan) }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized))
+      setUser(normalized)
+    } else {
+      localStorage.removeItem(STORAGE_KEY)
+      setUser(null)
+    }
+  }, [])
+
+  const register = useCallback(async ({ name, email, password, plan = 'basic' }) => {
     const users = loadUsers()
     const normalized = email.trim().toLowerCase()
     if (users.some((u) => u.email === normalized)) {
@@ -82,7 +122,7 @@ export function AuthProvider({ children }) {
       email: normalized,
       passwordHash: hash,
       passwordSalt: salt,
-      plan,
+      plan: normalizePlan(plan),
       createdAt: new Date().toISOString(),
     }
     users.push(record)
@@ -110,7 +150,7 @@ export function AuthProvider({ children }) {
         id: match.id,
         name: match.name,
         email: match.email,
-        plan: match.plan,
+        plan: normalizePlan(match.plan),
       }
       persistUser(session)
       return { ok: true, user: session }
@@ -137,10 +177,10 @@ export function AuthProvider({ children }) {
   const setPlan = useCallback((plan) => {
     setUser((prev) => {
       if (!prev) return prev
-      const next = { ...prev, plan }
+      const next = { ...prev, plan: normalizePlan(plan) }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
       const users = loadUsers().map((u) =>
-        u.email === prev.email ? { ...u, plan } : u,
+        u.email === prev.email ? { ...u, plan: next.plan } : u,
       )
       localStorage.setItem(USERS_KEY, JSON.stringify(users))
       return next

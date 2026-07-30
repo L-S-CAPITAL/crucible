@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, act, renderHook } from "@testing-library/react";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 
@@ -62,7 +62,7 @@ describe("AuthContext", () => {
       expect(regResult.user).toMatchObject({
         name: "Alice",
         email: "alice@test.com",
-        plan: "starter",
+        plan: "basic",
       });
       expect(result.current.user.email).toBe("alice@test.com");
     });
@@ -177,7 +177,7 @@ describe("AuthContext", () => {
 
       expect(loginResult.ok).toBe(true);
       expect(loginResult.user.email).toBe("rando@demo.com");
-      expect(loginResult.user.plan).toBe("professional");
+      expect(loginResult.user.plan).toBe("pro");
       expect(loginResult.user.id).toMatch(/^demo-/);
     });
 

@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Routes, Route, Outlet } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
@@ -16,19 +16,29 @@ import Register from './pages/Register'
 import Inventory from './pages/Inventory'
 import DocsLmeForwardCurve from './pages/DocsLmeForwardCurve'
 import NotFound from './pages/NotFound'
-import { useAuth } from './context/AuthContext'
+import { useAuth, normalizePlan } from './context/AuthContext'
 import './App.css'
+
+/** Tier rank — higher unlocks more. Aliases kept for legacy session values. */
+const TIER_RANK = {
+  basic: 0,
+  starter: 0,
+  pro: 1,
+  professional: 1,
+  enterprise: 2,
+  staff: 99,
+}
 
 function DashboardRouter() {
   const { user } = useAuth()
-  const plan = user?.plan || 'basic'
+  const plan = normalizePlan(user?.plan || 'basic')
 
   switch (plan) {
     case 'staff':
       return <DashboardStaff />
     case 'enterprise':
       return <DashboardEnterprise />
-    case 'professional':
+    case 'pro':
       return <DashboardPro />
     default:
       return <DashboardBasic />
@@ -40,8 +50,9 @@ function ProtectedRoute({ children, minPlan }) {
   if (!isAuthenticated) {
     return <Login />
   }
-  const tiers = { basic: 0, starter: 0, professional: 1, enterprise: 2, staff: 99 }
-  if ((tiers[user?.plan] ?? 0) < (tiers[minPlan] ?? 0)) {
+  const userRank = TIER_RANK[normalizePlan(user?.plan)] ?? 0
+  const needRank = TIER_RANK[normalizePlan(minPlan)] ?? 0
+  if (userRank < needRank) {
     return (
       <div className="upgrade-wall">
         <h2>Upgrade required</h2>
@@ -100,7 +111,7 @@ function App() {
         <Route
           path="forecaster"
           element={
-            <ProtectedRoute minPlan="professional">
+            <ProtectedRoute minPlan="pro">
               <Forecaster />
             </ProtectedRoute>
           }
@@ -108,7 +119,7 @@ function App() {
         <Route
           path="inventory"
           element={
-            <ProtectedRoute minPlan="professional">
+            <ProtectedRoute minPlan="pro">
               <Inventory />
             </ProtectedRoute>
           }
@@ -116,7 +127,7 @@ function App() {
         <Route
           path="docs/lme-forward-curve"
           element={
-            <ProtectedRoute minPlan="professional">
+            <ProtectedRoute minPlan="pro">
               <DocsLmeForwardCurve />
             </ProtectedRoute>
           }

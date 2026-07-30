@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -15,7 +17,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: npm test
+      - run: npm run build
+        env:
+          PAGES_BASE: /crucible/
+      # Pre-existing lint debt in dashboards; do not block Pages (track as P3)
+      - name: Lint (non-blocking)
+        run: npm run lint
+        continue-on-error: true
+
   build:
+    if: github.event_name != 'pull_request'
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +50,6 @@ jobs:
         run: npm run build
         env:
           PAGES_BASE: /crucible/
-      # HashRouter works without this, but 404.html helps if assets/deep links miss
       - name: SPA 404 fallback
         run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3
@@ -36,6 +57,7 @@ jobs:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:
