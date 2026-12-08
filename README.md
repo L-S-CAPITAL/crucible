@@ -6,6 +6,7 @@ Crucible is a scenario-modeling and portfolio-management platform that helps Bri
 
 ## What it does
 
+- **Cost-exposure estimator** — Public, no account. Compares copper cost from quantities, AUD prices, and purchase timing the visitor enters. No live prices, forecasts, or predicted programmes (`/#/estimator`)
 - **Forecaster** — Quantify copper hedge savings vs unhedged cost (Pro+)
 - **Portfolio dashboards** — Basic / Pro / Enterprise / Staff views by plan
 - **Physical inventory** — Warehouse pulse, spreads, carrying-charge check (Pro+)

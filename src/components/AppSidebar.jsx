@@ -7,6 +7,7 @@ import {
   Hexagon,
   Package,
   BookOpen,
+  Calculator,
   LogIn,
   LogOut,
   Shield,
@@ -17,7 +18,10 @@ import { useAuth } from '../context/AuthContext'
 import './AppSidebar.css'
 
 function NavItems({ tier, onNavigate }) {
-  const items = [{ to: '/dashboard', label: 'Portfolio', icon: LayoutGrid }]
+  const items = [
+    { to: '/estimator', label: 'Cost estimator', icon: Calculator },
+    { to: '/dashboard', label: 'Portfolio', icon: LayoutGrid },
+  ]
 
   if (tier >= 1) {
     items.push(

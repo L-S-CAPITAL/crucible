@@ -93,6 +93,7 @@ export const PARTNERS = [
 ]
 
 export const EXPLORE_LINKS = [
+  { title: 'Cost-exposure estimator', desc: 'Compare copper costs from your own quantities, prices, and buy timing. No account.', to: '/estimator', cta: 'Open estimator' },
   { title: 'Run the Forecaster', desc: 'Model hedged vs unhedged scenarios for your next feasibility review.', to: '/forecaster', cta: 'Open Forecaster' },
   { title: 'Physical inventory', desc: 'Live LME warehouse stocks, cancelled warrants, and carry shortfall checks.', to: '/inventory', cta: 'Open Inventory' },
   { title: 'LME forward curve docs', desc: 'Contango, backwardation, carrying charges, and systematic roll standards.', to: '/docs/lme-forward-curve', cta: 'Read Docs' },

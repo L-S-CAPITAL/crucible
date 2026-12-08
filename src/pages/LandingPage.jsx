@@ -43,7 +43,10 @@ export default function LandingPage() {
             <p className="landing-hero-lead">
               Encode copper price decisions at project inception, drive autonomy into procurement and subcontractor alignment, and transform the operating leverage of your Brisbane development business.
             </p>
-            <Link to="/forecaster" className="arrow-link arrow-link--light">Get Started</Link>
+            <div className="landing-hero-actions">
+              <Link to="/forecaster" className="arrow-link arrow-link--light">Get Started</Link>
+              <Link to="/estimator" className="arrow-link arrow-link--light">Estimate copper cost</Link>
+            </div>
           </div>
 
           <div className="landing-montage" aria-hidden="true">
@@ -244,7 +247,10 @@ export default function LandingPage() {
       <section className="landing-calculator">
         <div className="landing-calculator-inner">
           <h2 className="section-title-lg">Model your project</h2>
-          <p className="landing-calculator-sub">Adjust inputs — results update from the same engine as the full forecaster.</p>
+          <p className="landing-calculator-sub">
+            This sketch uses the forecaster's illustrative surge model, including a delay assumption.
+            To compare only figures you type — no live price and no predicted programme — use the public estimator. No account.
+          </p>
           <div className="calc-controls">
             <label>
               Apartments
@@ -262,7 +268,7 @@ export default function LandingPage() {
             <div><span>Timeline saved</span><strong>{scenario.actualDelayDays} days</strong></div>
             <div><span>Lock-in fee</span><strong>{formatAUD(scenario.totalLockInFee)}</strong></div>
           </div>
-          <Link to="/forecaster" className="arrow-link">See full analysis</Link>
+          <Link to="/estimator" className="arrow-link">Open the cost-exposure estimator</Link>
         </div>
       </section>
 

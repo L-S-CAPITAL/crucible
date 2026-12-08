@@ -5,6 +5,7 @@ import Footer from './components/Footer'
 import AppSidebar from './components/AppSidebar'
 import AppTopBar from './components/AppTopBar'
 import LandingPage from './pages/LandingPage'
+import CostExposure from './pages/CostExposure'
 import DashboardBasic from './pages/DashboardBasic'
 import DashboardPro from './pages/DashboardPro'
 import DashboardEnterprise from './pages/DashboardEnterprise'
@@ -103,6 +104,7 @@ function App() {
     <Routes>
       <Route element={<MarketingLayout />}>
         <Route index element={<LandingPage />} />
+        <Route path="estimator" element={<CostExposure />} />
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
       </Route>

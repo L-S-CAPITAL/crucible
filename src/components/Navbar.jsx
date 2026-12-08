@@ -26,6 +26,7 @@ export default function Navbar({ variant = 'light' }) {
   }
 
   const navLinks = [
+    { to: '/estimator', label: 'Estimator' },
     { to: '/dashboard', label: 'Portfolio' },
   ]
   if (lv >= 1) {

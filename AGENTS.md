@@ -64,6 +64,7 @@ Demo emails (any password ≥ 6 chars if not registered):
 | Path | Access |
 |------|--------|
 | `/#/` | Public landing |
+| `/#/estimator` | Public copper cost-exposure estimator (no account; caller-supplied figures only) |
 | `/#/login`, `/#/register` | Public |
 | `/#/dashboard` | Auth; UI by plan |
 | `/#/forecaster` | Pro+ |
@@ -80,6 +81,7 @@ Demo emails (any password ≥ 6 chars if not registered):
 | `crucible_auth_user` | Session user |
 | `crucible_auth_users` | Registered users (hashed passwords) |
 | `crucible_projects` | Portfolio projects |
+| `crucible_cost_exposure` | Public estimator draft (this browser only; not an account) |
 
 Do not reintroduce truncated keys.
 

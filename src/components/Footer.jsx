@@ -13,6 +13,7 @@ export default function Footer() {
           <div className="footer-links">
             <div>
               <h4>Product</h4>
+              <Link to="/estimator">Cost estimator</Link>
               <Link to="/forecaster">Forecaster</Link>
               <Link to="/dashboard">Portfolio</Link>
               <Link to="/inventory">Inventory</Link>
